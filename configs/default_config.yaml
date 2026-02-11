@@ -1,0 +1,160 @@
+# Auto-FineTune-Ops Default Configuration
+# ========================================
+
+# Model Configuration
+model:
+  base_model: "unsloth/llama-3-8b-bnb-4bit"
+  max_seq_length: 2048
+  load_in_4bit: true
+  dtype: null  # Auto-detect
+
+# Data Processing
+data:
+  min_instruction_length: 10
+  max_instruction_length: 2048
+  min_response_length: 20
+  max_response_length: 4096
+  remove_duplicates: true
+  quality_threshold: 0.7
+
+# Advanced Preprocessing Pipeline
+preprocessing:
+  text_cleaning:
+    remove_html: true
+    remove_urls: true
+    remove_emojis: false
+    normalize_whitespace: true
+    lowercase: false
+    remove_special_chars: false
+    strip_extra_linebreaks: true
+
+  tokenization:
+    tokenizer_name: "tiktoken"
+    tiktoken_encoding: "cl100k_base"
+    max_total_tokens: 2048
+    truncate_long: false
+    split_long: false
+    split_overlap: 50
+
+  system_prompt:
+    prompt: "You are a helpful AI assistant."
+    prepend_to_all: true
+
+  balancing:
+    enabled: false
+    label_column: ""
+    strategy: "none"
+
+  quality_filters:
+    min_word_count: 3
+    max_word_count: 0
+    profanity_filter: false
+    language_filter: false
+    allowed_languages: ["en"]
+    remove_low_quality: true
+    min_quality_length: 20
+
+  deduplication:
+    remove_exact: true
+    remove_semantic: false
+    semantic_threshold: 0.90
+
+  split:
+    enabled: true
+    train_ratio: 0.9
+    random_seed: 42
+    shuffle: true
+
+  output_format:
+    format_type: "openai_chat"
+
+  pii_filter:
+    filter_emails: true
+    filter_phones: true
+    filter_id_numbers: true
+    filter_api_keys: true
+    filter_addresses: false
+    mask_char: "[REDACTED]"
+
+  augmentation:
+    enabled: false
+    paraphrase: false
+    generate_variations: false
+    back_translate: false
+    tone_rewrite: false
+    augmentation_factor: 1
+
+
+# Training Hyperparameters (Auto-configured based on dataset size)
+training:
+  # Small datasets (<1K samples)
+  small:
+    lora_rank: 8
+    lora_alpha: 16
+    learning_rate: 2.0e-4
+    num_epochs: 5
+    batch_size: 4
+    gradient_accumulation_steps: 4
+  
+  # Medium datasets (1K-10K samples)
+  medium:
+    lora_rank: 16
+    lora_alpha: 32
+    learning_rate: 1.0e-4
+    num_epochs: 3
+    batch_size: 8
+    gradient_accumulation_steps: 2
+  
+  # Large datasets (>10K samples)
+  large:
+    lora_rank: 32
+    lora_alpha: 64
+    learning_rate: 5.0e-5
+    num_epochs: 2
+    batch_size: 16
+    gradient_accumulation_steps: 1
+
+  # Common settings
+  common:
+    warmup_ratio: 0.03
+    weight_decay: 0.01
+    optimizer: "adamw_8bit"
+    lr_scheduler: "cosine"
+    gradient_checkpointing: true
+    max_grad_norm: 1.0
+
+# LoRA Configuration
+lora:
+  target_modules:
+    - "q_proj"
+    - "k_proj"
+    - "v_proj"
+    - "o_proj"
+    - "gate_proj"
+    - "up_proj"
+    - "down_proj"
+  lora_dropout: 0.0
+  bias: "none"
+  use_rslora: true
+
+# Evaluation (TheJudge)
+evaluation:
+  judge_model: "gpt-4o"  # Options: gpt-4o, claude-3-5-sonnet-20241022
+  num_test_samples: 50
+  temperature: 0.7
+  max_tokens: 512
+
+# Deployment
+deployment:
+  host: "0.0.0.0"
+  port: 8000
+  max_batch_size: 8
+  inference_max_tokens: 1024
+
+# Output Paths
+output:
+  base_dir: "./output"
+  models_dir: "./output/models"
+  logs_dir: "./output/logs"
+  reports_dir: "./output/reports"
+  data_dir: "./output/processed_data"
